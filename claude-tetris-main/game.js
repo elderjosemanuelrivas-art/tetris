@@ -17,7 +17,7 @@ const COLORS = [
 ];
 
 const GOLD = 8;          // índice de color dorado en COLORS
-const GOLD_CHANCE = 0.5; // 50% de probabilidad de que la pieza salga dorada
+const GOLD_CHANCE = 0.05; // 5% de probabilidad de que la pieza salga dorada
 
 const PIECES = [
   null,

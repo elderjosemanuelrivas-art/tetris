@@ -35,7 +35,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 
 - Tablero de **10 × 20** celdas.
 - Las **7 piezas estándar** (I, O, T, S, Z, J, L) con colores diferenciados.
-- **Pieza dorada**: cualquier pieza tiene un 50% de probabilidad de salir en dorado (solo estético, con un brillo extra).
+- **Pieza dorada**: cualquier pieza tiene un 5% de probabilidad de salir en dorado (solo estético, con un brillo extra).
 - **Rotación** con _wall kicks_ básicos (pequeños desplazamientos para que la pieza pueda rotar pegada a la pared).
 - **Soft drop** (bajada acelerada) y **hard drop** (caída instantánea).
 - **Pieza fantasma** (_ghost piece_): muestra dónde aterrizará la pieza actual.
@@ -111,7 +111,7 @@ Contiene toda la lógica del juego. A grandes rasgos:
 
 - **Modelo del tablero**: una matriz `ROWS × COLS` donde cada celda guarda `0` (vacía) o un índice de color (1–7, o `8` para dorado) que identifica la pieza.
 - **Piezas**: definidas como matrices cuadradas. Para rotar se calcula la transposición + reverso de filas (`rotateCW`).
-- **Pieza dorada** (`randomPiece`): tras elegir la forma normal, con un 50% de probabilidad (`GOLD_CHANCE`) se sustituyen sus valores por el índice `GOLD` (8), que solo cambia el color/brillo en `drawBlock` — la forma, colisiones y puntuación no se ven afectadas.
+- **Pieza dorada** (`randomPiece`): tras elegir la forma normal, con un 5% de probabilidad (`GOLD_CHANCE`) se sustituyen sus valores por el índice `GOLD` (8), que solo cambia el color/brillo en `drawBlock` — la forma, colisiones y puntuación no se ven afectadas.
 - **Detección de colisiones** (`collide`): comprueba que ninguna celda de la pieza salga del tablero ni se solape con bloques ya fijados.
 - **Wall kicks** (`tryRotate`): si la rotación choca, intenta desplazar la pieza ±1 y ±2 columnas antes de descartar el giro.
 - **Game loop** (`loop`): basado en `requestAnimationFrame`, acumula el tiempo transcurrido y baja la pieza una fila cuando se supera `dropInterval`.
@@ -176,7 +176,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `ROWS`         | Filas del tablero                        | `20`                  |
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
 | `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores + dorado    |
-| `GOLD_CHANCE`  | Probabilidad de que una pieza sea dorada | `0.5`                 |
+| `GOLD_CHANCE`  | Probabilidad de que una pieza sea dorada | `0.05`                |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
