@@ -13,7 +13,11 @@ const COLORS = [
   '#e57373', // Z - red
   '#7986cb', // J - indigo
   '#ffb74d', // L - orange
+  '#ffd700', // dorada (solo color, no es una forma)
 ];
+
+const GOLD = 8;          // índice de color dorado en COLORS
+const GOLD_CHANCE = 0.5; // 50% de probabilidad de que la pieza salga dorada
 
 const PIECES = [
   null,
@@ -48,8 +52,9 @@ function createBoard() {
 
 function randomPiece() {
   const type = Math.floor(Math.random() * 7) + 1;
-  const shape = PIECES[type].map(row => [...row]);
-  return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
+  const golden = Math.random() < GOLD_CHANCE;
+  const shape = PIECES[type].map(row => row.map(v => (v && golden ? GOLD : v)));
+  return { type, golden, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
 
 function collide(shape, ox, oy) {
@@ -165,6 +170,12 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
+  // brillo extra de la pieza dorada
+  if (colorIndex === GOLD) {
+    context.strokeStyle = 'rgba(255,255,255,0.5)';
+    context.lineWidth = 1;
+    context.strokeRect(x * size + 1.5, y * size + 1.5, size - 3, size - 3);
+  }
   context.globalAlpha = 1;
 }
 
