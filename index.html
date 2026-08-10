@@ -34,6 +34,10 @@
           <span class="label">LEVEL</span>
           <span class="value" id="level">1</span>
         </div>
+        <div class="panel-section hidden" id="combo-section">
+          <span class="label">COMBO</span>
+          <span class="value" id="combo">0</span>
+        </div>
 
         <div class="panel-section">
           <span class="label">NEXT</span>
@@ -53,16 +57,95 @@
       </aside>
     </div>
 
-    <div id="overlay" class="overlay hidden">
+    <!-- Pantalla de inicio -->
+    <div id="screen-start" class="overlay hidden">
+      <div class="overlay-box start-box">
+        <p class="screen-title">TETRIS</p>
+
+        <div class="start-columns">
+          <div class="start-col">
+            <span class="label">RECORDS</span>
+            <ul id="start-records-list" class="records-list"></ul>
+            <p class="stats-row">
+              <span>Mejor combo: <strong id="start-best-combo">0</strong></span>
+              <span>Líneas máx.: <strong id="start-max-lines">0</strong></span>
+            </p>
+            <button type="button" id="start-reset-records-btn" class="btn-secondary">Resetear records</button>
+          </div>
+
+          <div class="start-col">
+            <div class="field-row">
+              <label class="label" for="start-level-input">NIVEL INICIAL</label>
+              <input id="start-level-input" type="number" min="1" max="15" value="1" />
+            </div>
+            <div class="field-row">
+              <label class="label" for="start-skin-select">SKIN</label>
+              <select id="start-skin-select"></select>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="start-play-btn" class="btn-primary">JUGAR</button>
+      </div>
+    </div>
+
+    <!-- Menú de pausa -->
+    <div id="screen-pause" class="overlay hidden">
       <div class="overlay-box">
-        <p id="overlay-title">GAME OVER</p>
-        <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+        <p class="screen-title">PAUSA</p>
+
+        <div id="pause-menu-view" class="menu-list">
+          <button type="button" class="menu-item" id="pause-resume-btn">Reanudar</button>
+          <button type="button" class="menu-item" id="pause-restart-btn">Reiniciar</button>
+          <button type="button" class="menu-item" id="pause-controls-btn">Ver controles</button>
+          <div class="field-row">
+            <label class="label" for="pause-level-input">NIVEL INICIAL</label>
+            <input id="pause-level-input" type="number" min="1" max="15" value="1" />
+          </div>
+        </div>
+
+        <div id="pause-controls-view" class="hidden">
+          <ul class="controls-list">
+            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
+            <li><kbd>↑</kbd> / <kbd>X</kbd> rotar</li>
+            <li><kbd>↓</kbd> soft drop</li>
+            <li><kbd>Space</kbd> hard drop</li>
+            <li><kbd>P</kbd> / <kbd>Esc</kbd> pausa</li>
+          </ul>
+          <button type="button" class="btn-secondary" id="pause-controls-back-btn">Volver</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game over -->
+    <div id="screen-gameover" class="overlay hidden">
+      <div class="overlay-box">
+        <p class="screen-title game-over-title">GAME OVER</p>
+        <p class="stats-row">
+          <span>Puntuación: <strong id="gameover-score">0</strong></span>
+          <span>Líneas: <strong id="gameover-lines">0</strong></span>
+          <span>Nivel: <strong id="gameover-level">1</strong></span>
+          <span>Combo máx.: <strong id="gameover-combo">0</strong></span>
+        </p>
+
+        <div id="gameover-name-form" class="field-row hidden">
+          <span class="new-record-label">¡Nuevo record!</span>
+          <input id="gameover-name-input" type="text" maxlength="12" placeholder="Tu nombre" />
+          <button type="button" id="gameover-save-btn" class="btn-primary">Guardar</button>
+        </div>
+
+        <span class="label">RECORDS</span>
+        <ul id="gameover-records-list" class="records-list"></ul>
+
+        <button type="button" id="gameover-home-btn" class="btn-secondary">Volver al inicio</button>
       </div>
     </div>
   </div>
 
   <script src="theme.js"></script>
+  <script src="skins.js"></script>
+  <script src="records.js"></script>
   <script src="game.js"></script>
+  <script src="screens.js"></script>
 </body>
 </html>

@@ -4,19 +4,7 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#7986cb', // J - indigo
-  '#ffb74d', // L - orange
-  '#ffd700', // dorada (solo color, no es una forma)
-];
-
-const GOLD = 8;          // índice de color dorado en COLORS
+const GOLD = 8;           // índice de color dorado (definido en skins.js)
 const GOLD_CHANCE = 0.05; // 5% de probabilidad de que la pieza salga dorada
 
 const PIECES = [
@@ -31,6 +19,7 @@ const PIECES = [
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
+const COMBO_BASE = 50; // puntos extra por combo: COMBO_BASE × (combo − 1) × nivel
 
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
@@ -39,12 +28,17 @@ const nextCtx = nextCanvas.getContext('2d');
 const scoreEl = document.getElementById('score');
 const linesEl = document.getElementById('lines');
 const levelEl = document.getElementById('level');
-const overlay = document.getElementById('overlay');
-const overlayTitle = document.getElementById('overlay-title');
-const overlayScore = document.getElementById('overlay-score');
-const restartBtn = document.getElementById('restart-btn');
+const comboSection = document.getElementById('combo-section');
+const comboEl = document.getElementById('combo');
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+// Estado del juego. `gameState` reemplaza a los antiguos booleanos
+// `paused`/`gameOver`: 'start' | 'playing' | 'paused' | 'gameover'.
+let board, current, next, score, lines, level, startLevel, combo, maxCombo;
+let gameState, lastTime, dropAccum, dropInterval, animId;
+
+function speedForLevel(lvl) {
+  return Math.max(100, 1000 - (lvl - 1) * 90);
+}
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -111,10 +105,16 @@ function clearLines() {
   if (cleared) {
     lines += cleared;
     score += (LINE_SCORES[cleared] || 0) * level;
-    level = Math.floor(lines / 10) + 1;
-    dropInterval = Math.max(100, 1000 - (level - 1) * 90);
-    updateHUD();
+    combo++;
+    // El bonus de combo empieza en el 2º clear consecutivo (regla estándar).
+    if (combo > 1) score += COMBO_BASE * (combo - 1) * level;
+    if (combo > maxCombo) maxCombo = combo;
+    level = startLevel + Math.floor(lines / 10);
+    dropInterval = speedForLevel(level);
+  } else {
+    combo = 0;
   }
+  updateHUD();
 }
 
 function ghostY() {
@@ -159,28 +159,23 @@ function updateHUD() {
   scoreEl.textContent = score.toLocaleString();
   linesEl.textContent = lines;
   levelEl.textContent = level;
+  if (comboSection) {
+    if (combo >= 2) {
+      comboSection.classList.remove('hidden');
+      comboEl.textContent = combo;
+    } else {
+      comboSection.classList.add('hidden');
+    }
+  }
 }
 
 function drawBlock(context, x, y, colorIndex, size, alpha) {
-  if (!colorIndex) return;
-  const color = COLORS[colorIndex];
-  context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  // brillo extra de la pieza dorada
-  if (colorIndex === GOLD) {
-    context.strokeStyle = 'rgba(255,255,255,0.5)';
-    context.lineWidth = 1;
-    context.strokeRect(x * size + 1.5, y * size + 1.5, size - 3, size - 3);
-  }
-  context.globalAlpha = 1;
+  Skins.drawBlock(context, x, y, colorIndex, size, alpha);
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  const skin = Skins.current();
+  ctx.strokeStyle = skin.gridColor;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -197,22 +192,25 @@ function drawGrid() {
 }
 
 function draw() {
+  const skin = Skins.current();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = skin.boardBg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   drawGrid();
 
-  // board
+  // tablero
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++)
       drawBlock(ctx, c, r, board[r][c], BLOCK);
 
-  // ghost
+  // ghost piece
   const gy = ghostY();
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       if (current.shape[r][c])
         drawBlock(ctx, current.x + c, gy + r, current.shape[r][c], BLOCK, 0.2);
 
-  // current piece
+  // pieza actual
   for (let r = 0; r < current.shape.length; r++)
     for (let c = 0; c < current.shape[r].length; c++)
       drawBlock(ctx, current.x + c, current.y + r, current.shape[r][c], BLOCK);
@@ -220,7 +218,10 @@ function draw() {
 
 function drawNext() {
   const NB = 30;
+  const skin = Skins.current();
   nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+  nextCtx.fillStyle = skin.boardBg;
+  nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
   const shape = next.shape;
   const offX = Math.floor((4 - shape[0].length) / 2);
   const offY = Math.floor((4 - shape.length) / 2);
@@ -230,25 +231,9 @@ function drawNext() {
 }
 
 function endGame() {
-  gameOver = true;
+  gameState = 'gameover';
   cancelAnimationFrame(animId);
-  overlayTitle.textContent = 'GAME OVER';
-  overlayScore.textContent = `Puntuación: ${score.toLocaleString()}`;
-  overlay.classList.remove('hidden');
-}
-
-function togglePause() {
-  if (gameOver) return;
-  paused = !paused;
-  if (!paused) {
-    lastTime = performance.now();
-    loop(lastTime);
-  } else {
-    cancelAnimationFrame(animId);
-    overlayTitle.textContent = 'PAUSA';
-    overlayScore.textContent = '';
-    overlay.classList.remove('hidden');
-  }
+  Screens.showGameOver({ score, lines, level, maxCombo });
 }
 
 function loop(ts) {
@@ -267,27 +252,82 @@ function loop(ts) {
   animId = requestAnimationFrame(loop);
 }
 
-function init() {
+// --- Máquina de estados / API pública para screens.js ---
+
+function startNewGame(lvl) {
+  startLevel = Math.max(1, Math.min(15, lvl || 1));
   board = createBoard();
   score = 0;
   lines = 0;
-  level = 1;
-  paused = false;
-  gameOver = false;
-  dropInterval = 1000;
+  level = startLevel;
+  combo = 0;
+  maxCombo = 0;
+  dropInterval = speedForLevel(level);
   dropAccum = 0;
-  lastTime = performance.now();
   next = randomPiece();
   spawn();
   updateHUD();
-  overlay.classList.add('hidden');
+  draw();
+  gameState = 'playing';
+  lastTime = performance.now();
   cancelAnimationFrame(animId);
   animId = requestAnimationFrame(loop);
 }
 
+function pauseGame() {
+  if (gameState !== 'playing') return;
+  gameState = 'paused';
+  cancelAnimationFrame(animId);
+}
+
+function resumeGame() {
+  if (gameState !== 'paused') return;
+  gameState = 'playing';
+  lastTime = performance.now();
+  animId = requestAnimationFrame(loop);
+}
+
+function restartGame() {
+  startNewGame(startLevel);
+}
+
+window.Game = {
+  start: startNewGame,
+  pause: pauseGame,
+  resume: resumeGame,
+  restart: restartGame,
+  getStats: () => ({ score, lines, level, combo, maxCombo, startLevel }),
+  isPlaying: () => gameState === 'playing',
+};
+
+// --- Estado visual inicial (pantalla de inicio, sin loop de juego) ---
+
+function initVisualState() {
+  gameState = 'start';
+  startLevel = 1;
+  board = createBoard();
+  current = randomPiece();
+  next = randomPiece();
+  score = 0;
+  lines = 0;
+  level = 1;
+  combo = 0;
+  maxCombo = 0;
+  updateHUD();
+  draw();
+  drawNext();
+}
+
 document.addEventListener('keydown', e => {
-  if (e.code === 'KeyP') { togglePause(); return; }
-  if (paused || gameOver) return;
+  // Mientras el juego no está en curso (pantalla de inicio, pausa o game
+  // over), game.js ignora todas las teclas: screens.js es quien gestiona
+  // la navegación de esos menús. Esto evita movimientos accidentales.
+  // El toggle de pausa (P/Escape) también vive por completo en screens.js:
+  // si estuviera aquí también, un mismo keydown abriría y cerraría el
+  // menú en el mismo evento (dos listeners de document reaccionando a la
+  // misma tecla).
+  if (gameState !== 'playing') return;
+
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -310,6 +350,4 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-restartBtn.addEventListener('click', init);
-
-init();
+initVisualState();
