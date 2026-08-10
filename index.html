@@ -31,8 +31,8 @@
           <span class="value" id="lines">0</span>
         </div>
         <div class="panel-section">
-          <span class="label">LEVEL</span>
-          <span class="value" id="level">1</span>
+          <label class="label" for="level">LEVEL</label>
+          <input class="value-input" id="level" type="number" min="1" max="15" value="1" />
         </div>
         <div class="panel-section hidden" id="combo-section">
           <span class="label">COMBO</span>
@@ -44,49 +44,21 @@
           <canvas id="next-canvas" width="120" height="120"></canvas>
         </div>
 
-        <div class="panel-section controls">
-          <span class="label">CONTROLS</span>
-          <ul>
-            <li><kbd>←</kbd><kbd>→</kbd> mover</li>
-            <li><kbd>↑</kbd> rotar</li>
-            <li><kbd>↓</kbd> bajar</li>
-            <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
-          </ul>
+        <div class="panel-section">
+          <label class="label" for="panel-skin-select">SKIN</label>
+          <select id="panel-skin-select"></select>
+        </div>
+
+        <div class="panel-section records-section">
+          <span class="label">RECORDS</span>
+          <ul id="panel-records-list" class="records-list"></ul>
+          <p class="stats-row">
+            <span>Combo: <strong id="panel-best-combo">0</strong></span>
+            <span>Líneas: <strong id="panel-max-lines">0</strong></span>
+          </p>
+          <button type="button" id="panel-reset-records-btn" class="btn-secondary">Resetear records</button>
         </div>
       </aside>
-    </div>
-
-    <!-- Pantalla de inicio -->
-    <div id="screen-start" class="overlay hidden">
-      <div class="overlay-box start-box">
-        <p class="screen-title">TETRIS</p>
-
-        <div class="start-columns">
-          <div class="start-col">
-            <span class="label">RECORDS</span>
-            <ul id="start-records-list" class="records-list"></ul>
-            <p class="stats-row">
-              <span>Mejor combo: <strong id="start-best-combo">0</strong></span>
-              <span>Líneas máx.: <strong id="start-max-lines">0</strong></span>
-            </p>
-            <button type="button" id="start-reset-records-btn" class="btn-secondary">Resetear records</button>
-          </div>
-
-          <div class="start-col">
-            <div class="field-row">
-              <label class="label" for="start-level-input">NIVEL INICIAL</label>
-              <input id="start-level-input" type="number" min="1" max="15" value="1" />
-            </div>
-            <div class="field-row">
-              <label class="label" for="start-skin-select">SKIN</label>
-              <select id="start-skin-select"></select>
-            </div>
-          </div>
-        </div>
-
-        <button type="button" id="start-play-btn" class="btn-primary">JUGAR</button>
-      </div>
     </div>
 
     <!-- Menú de pausa -->
@@ -98,10 +70,6 @@
           <button type="button" class="menu-item" id="pause-resume-btn">Reanudar</button>
           <button type="button" class="menu-item" id="pause-restart-btn">Reiniciar</button>
           <button type="button" class="menu-item" id="pause-controls-btn">Ver controles</button>
-          <div class="field-row">
-            <label class="label" for="pause-level-input">NIVEL INICIAL</label>
-            <input id="pause-level-input" type="number" min="1" max="15" value="1" />
-          </div>
         </div>
 
         <div id="pause-controls-view" class="hidden">
@@ -137,7 +105,7 @@
         <span class="label">RECORDS</span>
         <ul id="gameover-records-list" class="records-list"></ul>
 
-        <button type="button" id="gameover-home-btn" class="btn-secondary">Volver al inicio</button>
+        <button type="button" id="gameover-play-again-btn" class="btn-primary">Jugar de nuevo</button>
       </div>
     </div>
   </div>
@@ -146,6 +114,7 @@
   <script src="skins.js"></script>
   <script src="records.js"></script>
   <script src="game.js"></script>
+  <script src="panel.js"></script>
   <script src="screens.js"></script>
 </body>
 </html>

@@ -4,8 +4,8 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const GOLD = 8;           // índice de color dorado (definido en skins.js)
 const GOLD_CHANCE = 0.05; // 5% de probabilidad de que la pieza salga dorada
+const LEVEL_KEY = 'tetris-start-level';
 
 const PIECES = [
   null,
@@ -27,17 +27,29 @@ const nextCanvas = document.getElementById('next-canvas');
 const nextCtx = nextCanvas.getContext('2d');
 const scoreEl = document.getElementById('score');
 const linesEl = document.getElementById('lines');
-const levelEl = document.getElementById('level');
+const levelInput = document.getElementById('level');
 const comboSection = document.getElementById('combo-section');
 const comboEl = document.getElementById('combo');
 
-// Estado del juego. `gameState` reemplaza a los antiguos booleanos
-// `paused`/`gameOver`: 'start' | 'playing' | 'paused' | 'gameover'.
+// Estado del juego. `gameState`: 'playing' | 'paused' | 'gameover'.
 let board, current, next, score, lines, level, startLevel, combo, maxCombo;
 let gameState, lastTime, dropAccum, dropInterval, animId;
 
 function speedForLevel(lvl) {
   return Math.max(100, 1000 - (lvl - 1) * 90);
+}
+
+function readStoredLevel() {
+  try {
+    const v = parseInt(localStorage.getItem(LEVEL_KEY), 10);
+    return Number.isFinite(v) && v >= 1 && v <= 15 ? v : 1;
+  } catch (e) {
+    return 1;
+  }
+}
+
+function storeLevel(v) {
+  try { localStorage.setItem(LEVEL_KEY, String(v)); } catch (e) {}
 }
 
 function createBoard() {
@@ -47,7 +59,7 @@ function createBoard() {
 function randomPiece() {
   const type = Math.floor(Math.random() * 7) + 1;
   const golden = Math.random() < GOLD_CHANCE;
-  const shape = PIECES[type].map(row => row.map(v => (v && golden ? GOLD : v)));
+  const shape = PIECES[type].map(row => row.map(v => (v && golden ? Skins.GOLD : v)));
   return { type, golden, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
 
@@ -158,7 +170,10 @@ function spawn() {
 function updateHUD() {
   scoreEl.textContent = score.toLocaleString();
   linesEl.textContent = lines;
-  levelEl.textContent = level;
+  // El nivel vive en un <input> editable (panel.js escucha su evento
+  // `change`), pero también sube solo cada 10 líneas, así que hay que
+  // mantener su valor sincronizado desde aquí en cada actualización.
+  if (document.activeElement !== levelInput) levelInput.value = level;
   if (comboSection) {
     if (combo >= 2) {
       comboSection.classList.remove('hidden');
@@ -245,17 +260,22 @@ function loop(ts) {
     if (!collide(current.shape, current.x, current.y + 1)) {
       current.y++;
     } else {
-      lockPiece();
+      lockPiece(); // puede llamar a endGame() y cambiar gameState
     }
   }
   draw();
+  // endGame() ya cancela animId, pero ese frame ya se estaba ejecutando:
+  // sin esta guarda, loop se reagenda igual y endGame() se re-dispara en
+  // cada tick (borrando p. ej. el nombre que el jugador esté escribiendo).
+  if (gameState !== 'playing') return;
   animId = requestAnimationFrame(loop);
 }
 
-// --- Máquina de estados / API pública para screens.js ---
+// --- Máquina de estados / API pública para panel.js y screens.js ---
 
 function startNewGame(lvl) {
   startLevel = Math.max(1, Math.min(15, lvl || 1));
+  storeLevel(startLevel);
   board = createBoard();
   score = 0;
   lines = 0;
@@ -291,37 +311,41 @@ function restartGame() {
   startNewGame(startLevel);
 }
 
+// Cambia el nivel (y por tanto la velocidad) al instante, sin reiniciar la
+// partida ni tocar la puntuación. Rebasa `startLevel` para que la subida
+// automática cada 10 líneas (level = startLevel + floor(lines/10)) siga
+// siendo coherente con el nuevo nivel elegido a mitad de partida.
+function setLevel(n) {
+  const lvl = Math.max(1, Math.min(15, Math.round(n) || 1));
+  startLevel = lvl - Math.floor(lines / 10);
+  level = lvl;
+  dropInterval = speedForLevel(level);
+  storeLevel(lvl);
+  updateHUD();
+}
+
+// Redibuja con la skin actual sin avanzar el juego: necesario porque
+// mientras está pausado o en game over no hay loop de rAF que recoja el
+// cambio de skin en el siguiente frame.
+function redraw() {
+  draw();
+  drawNext();
+}
+
 window.Game = {
   start: startNewGame,
   pause: pauseGame,
   resume: resumeGame,
   restart: restartGame,
-  getStats: () => ({ score, lines, level, combo, maxCombo, startLevel }),
+  setLevel,
+  redraw,
   isPlaying: () => gameState === 'playing',
 };
 
-// --- Estado visual inicial (pantalla de inicio, sin loop de juego) ---
-
-function initVisualState() {
-  gameState = 'start';
-  startLevel = 1;
-  board = createBoard();
-  current = randomPiece();
-  next = randomPiece();
-  score = 0;
-  lines = 0;
-  level = 1;
-  combo = 0;
-  maxCombo = 0;
-  updateHUD();
-  draw();
-  drawNext();
-}
-
 document.addEventListener('keydown', e => {
-  // Mientras el juego no está en curso (pantalla de inicio, pausa o game
-  // over), game.js ignora todas las teclas: screens.js es quien gestiona
-  // la navegación de esos menús. Esto evita movimientos accidentales.
+  // Mientras el juego no está en curso (pausa o game over), game.js
+  // ignora todas las teclas: screens.js es quien gestiona la navegación
+  // de esos menús. Esto evita movimientos accidentales.
   // El toggle de pausa (P/Escape) también vive por completo en screens.js:
   // si estuviera aquí también, un mismo keydown abriría y cerraría el
   // menú en el mismo evento (dos listeners de document reaccionando a la
@@ -350,4 +374,4 @@ document.addEventListener('keydown', e => {
   updateHUD();
 });
 
-initVisualState();
+startNewGame(readStoredLevel());

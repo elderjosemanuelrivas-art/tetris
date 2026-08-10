@@ -4,6 +4,13 @@
   padding: 0;
 }
 
+/* Regla genérica: antes solo existía `.overlay.hidden`, así que cualquier
+   otro elemento con class="... hidden" (combo, formulario de record,
+   sub-vista de controles) quedaba SIEMPRE visible pese a la clase. */
+.hidden {
+  display: none !important;
+}
+
 :root {
   --bg: #0f0f17;
   --fg: #e0e0e0;
@@ -66,10 +73,10 @@ body {
 
 /* ---- Panel lateral ---- */
 .panel {
-  width: 160px;
+  width: 190px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   padding-top: 4px;
 }
 
@@ -94,27 +101,42 @@ body {
   letter-spacing: 1px;
 }
 
+/* Input de nivel: mismo aspecto que .value pero editable en caliente
+   mientras se juega (ver game.js Game.setLevel / panel.js). */
+.value-input {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 1px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 2px 4px;
+  width: 64px;
+}
+
+.value-input:hover,
+.value-input:focus {
+  border-color: var(--kbd-border);
+  outline: none;
+}
+
+#panel-skin-select {
+  background: var(--kbd-bg);
+  border: 1px solid var(--kbd-border);
+  color: var(--fg);
+  border-radius: 4px;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-family: inherit;
+}
+
 #next-canvas {
   display: block;
   border: 1px solid #2a2a3a;
   background: #1a1a25;
   border-radius: 4px;
-}
-
-/* ---- Controles ---- */
-.controls ul {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.controls li {
-  font-size: 12px;
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  gap: 4px;
 }
 
 kbd {
@@ -137,10 +159,6 @@ kbd {
   background: var(--overlay-bg);
   backdrop-filter: blur(4px);
   border-radius: 4px;
-}
-
-.overlay.hidden {
-  display: none;
 }
 
 .overlay-box {
@@ -214,42 +232,11 @@ kbd {
   color: var(--accent);
 }
 
-/* ---- Pantalla de inicio ---- */
-.start-box {
-  width: 320px;
-}
-
-.start-columns {
-  display: flex;
-  gap: 24px;
-  width: 100%;
-  justify-content: center;
-  text-align: left;
-}
-
-.start-col {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 130px;
-}
-
 .field-row {
   display: flex;
   flex-direction: column;
   gap: 4px;
   text-align: left;
-}
-
-.field-row input,
-.field-row select {
-  background: var(--kbd-bg);
-  border: 1px solid var(--kbd-border);
-  color: var(--fg);
-  border-radius: 4px;
-  padding: 6px 8px;
-  font-size: 13px;
-  font-family: inherit;
 }
 
 .new-record-label {
@@ -282,7 +269,7 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  min-width: 180px;
+  width: 100%;
   font-family: 'Courier New', Courier, monospace;
   font-size: 13px;
 }
@@ -303,6 +290,9 @@ kbd {
   flex: 1;
   text-align: left;
   color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .record-score {

@@ -1,23 +1,15 @@
 'use strict';
 
-// Gestiona las 3 pantallas de overlay (inicio, pausa, game over) y su
-// navegación. Controla a game.js a través de la API `window.Game`
+// Gestiona los 2 overlays del juego (pausa y game over) y su navegación.
+// Controla a game.js a través de la API `window.Game`
 // (start/pause/resume/restart) sin tocar sus variables internas.
+// El nivel y la skin se controlan en caliente desde el panel lateral
+// (panel.js) mientras se juega — no hay pantalla de inicio ni input de
+// nivel aquí dentro.
 
 const Screens = (function () {
-  const STORAGE_LEVEL_KEY = 'tetris-start-level';
-
-  const screenStart = document.getElementById('screen-start');
   const screenPause = document.getElementById('screen-pause');
   const screenGameOver = document.getElementById('screen-gameover');
-
-  const startLevelInput = document.getElementById('start-level-input');
-  const startSkinSelect = document.getElementById('start-skin-select');
-  const startPlayBtn = document.getElementById('start-play-btn');
-  const startResetBtn = document.getElementById('start-reset-records-btn');
-  const startRecordsList = document.getElementById('start-records-list');
-  const startBestCombo = document.getElementById('start-best-combo');
-  const startMaxLines = document.getElementById('start-max-lines');
 
   const pauseMenuView = document.getElementById('pause-menu-view');
   const pauseControlsView = document.getElementById('pause-controls-view');
@@ -25,7 +17,6 @@ const Screens = (function () {
   const pauseRestartBtn = document.getElementById('pause-restart-btn');
   const pauseControlsBtn = document.getElementById('pause-controls-btn');
   const pauseControlsBackBtn = document.getElementById('pause-controls-back-btn');
-  const pauseLevelInput = document.getElementById('pause-level-input');
 
   const goScore = document.getElementById('gameover-score');
   const goLines = document.getElementById('gameover-lines');
@@ -35,38 +26,17 @@ const Screens = (function () {
   const goNameInput = document.getElementById('gameover-name-input');
   const goSaveBtn = document.getElementById('gameover-save-btn');
   const goRecordsList = document.getElementById('gameover-records-list');
-  const goHomeBtn = document.getElementById('gameover-home-btn');
+  const goPlayAgainBtn = document.getElementById('gameover-play-again-btn');
 
-  let pendingLevel = readStartLevel();
   let pauseIndex = 0;
   let lastResult = null;
 
-  function readStartLevel() {
-    try {
-      const v = parseInt(localStorage.getItem(STORAGE_LEVEL_KEY), 10);
-      return Number.isFinite(v) && v >= 1 && v <= 15 ? v : 1;
-    } catch (e) {
-      return 1;
-    }
-  }
-
-  function storeStartLevel(v) {
-    try { localStorage.setItem(STORAGE_LEVEL_KEY, String(v)); } catch (e) {}
-  }
-
-  function clampLevel(v) {
-    const n = parseInt(v, 10);
-    if (!Number.isFinite(n)) return 1;
-    return Math.min(15, Math.max(1, n));
-  }
-
   function hideAll() {
-    screenStart.classList.add('hidden');
     screenPause.classList.add('hidden');
     screenGameOver.classList.add('hidden');
   }
 
-  function renderRecordsInto(listEl, bestComboEl, maxLinesEl, highlightEntry) {
+  function renderRecordsInto(listEl, highlightEntry) {
     const data = Records.getAll();
     listEl.innerHTML = '';
     if (!data.top.length) {
@@ -94,53 +64,7 @@ const Screens = (function () {
         listEl.appendChild(li);
       });
     }
-    if (bestComboEl) bestComboEl.textContent = data.bestCombo;
-    if (maxLinesEl) maxLinesEl.textContent = data.maxLines;
   }
-
-  function populateSkinSelect() {
-    startSkinSelect.innerHTML = '';
-    Skins.list().forEach(s => {
-      const opt = document.createElement('option');
-      opt.value = s.key;
-      opt.textContent = s.label;
-      startSkinSelect.appendChild(opt);
-    });
-    startSkinSelect.value = Skins.currentKey();
-  }
-
-  // --- Pantalla de inicio ---
-
-  function showStart() {
-    hideAll();
-    startLevelInput.value = pendingLevel;
-    populateSkinSelect();
-    renderRecordsInto(startRecordsList, startBestCombo, startMaxLines, null);
-    screenStart.classList.remove('hidden');
-  }
-
-  startPlayBtn.addEventListener('click', () => {
-    pendingLevel = clampLevel(startLevelInput.value);
-    storeStartLevel(pendingLevel);
-    screenStart.classList.add('hidden');
-    Game.start(pendingLevel);
-  });
-
-  startLevelInput.addEventListener('change', () => {
-    pendingLevel = clampLevel(startLevelInput.value);
-    storeStartLevel(pendingLevel);
-  });
-
-  startSkinSelect.addEventListener('change', () => {
-    Skins.set(startSkinSelect.value);
-  });
-
-  startResetBtn.addEventListener('click', () => {
-    if (confirm('¿Borrar todos los records guardados?')) {
-      Records.reset();
-      renderRecordsInto(startRecordsList, startBestCombo, startMaxLines, null);
-    }
-  });
 
   // --- Menú de pausa ---
 
@@ -154,7 +78,6 @@ const Screens = (function () {
     hideAll();
     pauseControlsView.classList.add('hidden');
     pauseMenuView.classList.remove('hidden');
-    pauseLevelInput.value = pendingLevel;
     pauseIndex = 0;
     highlightPauseItem();
     screenPause.classList.remove('hidden');
@@ -168,10 +91,8 @@ const Screens = (function () {
   pauseResumeBtn.addEventListener('click', closePauseAndResume);
 
   pauseRestartBtn.addEventListener('click', () => {
-    pendingLevel = clampLevel(pauseLevelInput.value);
-    storeStartLevel(pendingLevel);
     screenPause.classList.add('hidden');
-    Game.start(pendingLevel);
+    Game.restart();
   });
 
   pauseControlsBtn.addEventListener('click', () => {
@@ -182,11 +103,6 @@ const Screens = (function () {
   pauseControlsBackBtn.addEventListener('click', () => {
     pauseControlsView.classList.add('hidden');
     pauseMenuView.classList.remove('hidden');
-  });
-
-  pauseLevelInput.addEventListener('change', () => {
-    pendingLevel = clampLevel(pauseLevelInput.value);
-    storeStartLevel(pendingLevel);
   });
 
   // --- Game over ---
@@ -202,7 +118,7 @@ const Screens = (function () {
     const qualifies = Records.qualifies(result.score);
     goForm.classList.toggle('hidden', !qualifies);
     if (qualifies) goNameInput.value = '';
-    renderRecordsInto(goRecordsList, null, null, null);
+    renderRecordsInto(goRecordsList, null);
     screenGameOver.classList.remove('hidden');
   }
 
@@ -218,7 +134,8 @@ const Screens = (function () {
     };
     Records.add(entry);
     goForm.classList.add('hidden');
-    renderRecordsInto(goRecordsList, null, null, entry);
+    renderRecordsInto(goRecordsList, entry);
+    Panel.renderRecords(entry); // el panel lateral también refleja el nuevo record
   }
 
   goSaveBtn.addEventListener('click', saveScore);
@@ -226,7 +143,10 @@ const Screens = (function () {
     if (e.code === 'Enter') saveScore();
   });
 
-  goHomeBtn.addEventListener('click', showStart);
+  goPlayAgainBtn.addEventListener('click', () => {
+    screenGameOver.classList.add('hidden');
+    Game.restart();
+  });
 
   // --- Teclado: toggle de pausa + navegación del menú ---
   // Este es el ÚNICO listener que reacciona a P/Escape (game.js ignora
@@ -275,7 +195,5 @@ const Screens = (function () {
     }
   });
 
-  return { showStart, openPause, showGameOver };
+  return { openPause, showGameOver };
 })();
-
-Screens.showStart();

@@ -14,11 +14,15 @@ const Records = (function () {
   }
 
   function read() {
+    // `memory` gana siempre que exista: se rellena cuando `setItem` falla
+    // (p. ej. modo privado de Safari), y en ese caso `getItem` sigue
+    // funcionando pero devolvería el valor stale guardado antes del fallo.
+    if (memory) return memory;
     try {
       const raw = localStorage.getItem(KEY);
       return raw ? JSON.parse(raw) : empty();
     } catch (e) {
-      return memory || empty();
+      return empty();
     }
   }
 
